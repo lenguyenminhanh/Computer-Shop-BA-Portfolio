@@ -6,7 +6,7 @@ for the Computer Shop Management System.
 
 ## 1. Use Case Diagram
 
-The Use Case Diagram illustrates the interactions
+The Use Case Diagram illustrates interactions
 between users and the main system functions.
 
 ### Actors
@@ -41,12 +41,12 @@ and order processing workflows.
 
 1. Browse products and manage the shopping cart.
 2. Request checkout.
-3. Verify customer authentication and cart availability.
+3. Verify authentication and cart availability.
 4. Enter delivery information.
 5. Validate customer information and product quantities.
 6. Calculate the total order amount.
 7. Create an order with PENDING status.
-8. Clear the shopping cart and display payment QR information.
+8. Clear the cart and display payment QR information.
 
 ### Staff Order Processing
 
@@ -78,18 +78,16 @@ and supporting business operations.
 
 ![Business Flow](Business-Flow.png)
 
-### 3.1 Customer Shopping
+### Customer Shopping
 
 - Browse products and view product details.
-- Add, update or remove shopping cart items.
+- Manage shopping cart items.
 - Log in as a customer before checkout.
 - Submit delivery information.
 - Create a pending order.
 - View payment QR information.
 
-### 3.2 Order Processing
-
-Staff and administrators manage pending orders.
+### Order Processing
 
 | Action | Result | Inventory Impact |
 | --- | --- | --- |
@@ -97,7 +95,7 @@ Staff and administrators manage pending orders.
 | Cancel a pending order | CANCELLED | No stock reduction |
 | Reject approval due to insufficient stock | Remains PENDING | No committed stock change |
 
-### 3.3 Supporting Business Operations
+### Supporting Business Operations
 
 | Process | Responsible Role |
 | --- | --- |
@@ -111,25 +109,88 @@ Staff and administrators manage pending orders.
 | Review Management | Staff, Administrator |
 | Account Administration | Administrator |
 
-### 3.4 Business Rules
+## 4. Entity Relationship Diagram (ERD)
 
-- Customers must log in before placing orders.
-- Orders must contain valid products and quantities.
-- New customer orders have a PENDING status.
-- Only pending orders can be approved or cancelled.
-- Inventory must be checked again before approval.
-- Inventory is reduced after successful approval.
-- Customers can review products from approved orders.
-- Product ratings must be between 1 and 5.
-- Duplicate active product reviews are not allowed.
+The ERD illustrates the logical data structure
+of the Computer Shop Management System.
 
-## 4. Requirements Traceability
+### Diagram
+
+![Entity Relationship Diagram](ERD.png)
+
+### 4.1 Database Entities
+
+| Entity | Description |
+| --- | --- |
+| account | Stores user account and profile information |
+| category | Organizes products into categories |
+| product | Stores product information, prices and stock quantities |
+| orders | Stores customer orders and delivery information |
+| order_items | Stores products, quantities and prices within orders |
+| wishlist | Associates customers with their favorite products |
+| review | Stores customer ratings and product reviews |
+
+### 4.2 Entity Relationships
+
+| Parent Entity | Child Entity | Relationship | Logical Reference |
+| --- | --- | --- | --- |
+| account | orders | One-to-Many | account_id |
+| account | wishlist | One-to-Many | account_id |
+| account | review | One-to-Many | account_id |
+| category | product | One-to-Many | category_id |
+| orders | order_items | One-to-Many | order_id |
+| product | order_items | One-to-Many | product_id |
+| product | wishlist | One-to-Many | product_id |
+| product | review | One-to-Many | product_id |
+
+### 4.3 Data Model Notes
+
+- Each entity has an ID mapped as a primary key.
+- Username is mapped as a unique account attribute.
+- An account can be associated with multiple orders.
+- An order contains product information through order_items.
+- The order_items entity connects orders and products.
+- The wishlist entity connects accounts and products.
+- The review entity connects accounts and products.
+- Product inventory is represented by stock_quantity.
+- User permissions are associated with the account role.
+- The is_deleted attribute supports soft deletion.
+- The shopping cart has no separate persistent entity
+  in the reviewed source code.
+
+### 4.4 Diagram Legend
+
+| Symbol | Meaning |
+| --- | --- |
+| PK | Primary Key |
+| UQ | Unique attribute mapping |
+| REF | Logical reference to another entity |
+| 1 | One |
+| 0..* | Zero or many |
+
+### 4.5 Data Model Limitations
+
+The ERD was reconstructed from the Java Persistence API
+(JPA) entity classes and application logic.
+
+The available SQL script contains INSERT statements
+but does not provide complete table creation statements.
+
+Therefore, the relationships represent logical data
+associations rather than independently verified
+database-level foreign key constraints.
+
+The checkout workflow requires at least one order item,
+but this is not presented as a database-level constraint.
+
+## 5. Requirements Traceability
 
 | Diagram | Related Requirements |
 | --- | --- |
 | Use Case Diagram | BR-01 to BR-15 |
 | Activity Diagram | BR-04, BR-05, BR-08, BR-09 |
 | Business Flow | BR-02 to BR-15 |
+| ERD | Account, product, order, inventory, wishlist and review requirements |
 
 ### Related Business Rules
 
@@ -147,43 +208,61 @@ Staff and administrators manage pending orders.
 - US-19 to US-21: Wishlist and Reviews
 - US-22 to US-23: User Administration
 
-## 5. Related Documents
+## 6. Related Documents
 
 - [Business Requirements](../01-Requirements/Business-Requirements.md)
 - [Business Rules](../01-Requirements/Business-Rules.md)
 - [User Stories](../01-Requirements/User-Stories.md)
 - [Acceptance Criteria](../01-Requirements/Acceptance-Criteria.md)
 
-## 6. Source References
+## 7. Source References
 
-The diagrams were prepared by reviewing the original
-application components:
+### Application Controllers
 
 - AccountController.java
 - ProductController.java
 - CategoryController.java
 - OrderController.java
-- OrderDAO.java
 - WishlistController.java
 - ReviewController.java
 - AuthorizationFilter.java
+- OrderDAO.java
 
-## 7. Analysis Notes
+### Database Entity Classes
+
+- AccountDTO.java
+- CategoryDTO.java
+- ProductDTO.java
+- OrderDTO.java
+- OrderItemDTO.java
+- WishlistDTO.java
+- ReviewDTO.java
+
+### Database Script
+
+- COMPUTER_SHOP_DB_Script.sql
+
+## 8. Analysis Notes
 
 These diagrams were prepared retrospectively based
 on the original PRJ301 academic team project.
 
-The Business Flow represents selected business
-operations rather than every administrative function.
+The diagrams describe selected application functions,
+business processes and logical data relationships.
 
 Displaying payment QR information does not confirm
 successful payment.
 
-Inventory is reduced when an order is successfully
-approved, not when the customer places an order.
+Inventory is reduced after successful order approval,
+not when the customer places an order.
 
-Supporting operations are related business functions
-and are not mandatory steps in every customer order.
+Supporting operations are not mandatory steps in
+every customer order.
 
-Functional behavior has not been independently tested
-during this portfolio preparation.
+The ERD represents a reconstructed logical data model.
+
+No actual customer records, account credentials,
+or payment account details are included.
+
+Functional behavior and database constraints have not
+been independently tested during this analysis.
